@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Una sorpresa para ti</title>
+<meta name="claude:search" content="A pink birthday surprise page with a cute cat theme. The visitor enters a birth date, answers five multiple-choice questions one per screen, and then opens an envelope to read a birthday letter with soft music, fireworks and a photo gallery. Like a quiz-locked birthday card."><link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6D9DE; --card: #FFF8F8; --line: #4E3423; --cat: #B3A698;
+    --pink: #F4A7B9; --pink-dark: #C2185B; --blue: #AEE0F5; --text: #4E3423; --muted: #8D7468;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: 'Fredoka', system-ui, sans-serif;
+    color: var(--text); background: var(--bg);
+    display: flex; padding: 20px; overflow-x: hidden;
+  }
+
+  /* Vuurwerk-canvas achter alles */
+  #fireworks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+  /* Zwevende pootjes en kattensnoetjes */
+  .bg-float { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .bg-float span { position: absolute; bottom: -50px; opacity: .55; animation: floatUp linear infinite; }
+  @keyframes floatUp { to { transform: translateY(-120vh) rotate(25deg); } }
+
+  .card {
+    position: relative; z-index: 1; margin: auto;
+    width: 100%; max-width: 460px;
+    background: var(--card);
+    border: 4px solid var(--line); border-radius: 30px;
+    padding: 28px 22px; text-align: center;
+    box-shadow: 6px 6px 0 var(--line);
+  }
+  h1 { margin: 6px 0 4px; font-size: 32px; color: var(--pink-dark); font-weight: 600; }
+  h2 { margin: 0 0 6px; font-size: 22px; color: var(--pink-dark); font-weight: 600; line-height: 1.3; }
+  .sub { margin: 0 0 12px; font-family: 'Caveat', cursive; font-size: 28px; }
+  p { line-height: 1.5; }
+
+  .hero-img { width: 190px; max-width: 70%; border-radius: 24px; border: 3px solid var(--line); display: block; margin: 0 auto 10px; }
+
+  .screen { display: none; animation: fadeIn .4s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } }
+
+  .btn {
+    font: inherit; font-size: 18px; font-weight: 500;
+    background: var(--pink); color: var(--line);
+    border: 3px solid var(--line); border-radius: 999px;
+    padding: 12px 30px; min-height: 48px; cursor: pointer;
+    box-shadow: 3px 3px 0 var(--line); transition: transform .1s, box-shadow .1s;
+  }
+  .btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--line); }
+  .input {
+    width: 100%; font: inherit; font-size: 18px; padding: 12px 16px; border-radius: 16px;
+    border: 3px solid var(--line); background: #fff; color: var(--text); margin-bottom: 12px; text-align: center;
+  }
+  .date-row { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; margin-bottom: 12px; }
+  .date-row label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .date-row select {
+    font: inherit; font-size: 17px; padding: 10px 6px; min-height: 48px;
+    border: 3px solid var(--line); border-radius: 14px; background: #fff; color: var(--text);
+  }
+  .feedback { min-height: 26px; margin: 4px 0 12px; font-size: 16px; color: var(--pink-dark); }
+
+  /* ===== Quiz ===== */
+  .mood {
+    width: 110px; height: 110px; margin: 10px auto 6px;
+    border: 4px solid var(--line); border-radius: 50%; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 62px; line-height: 1;
+  }
+  .mood.pop { animation: pop .5s; }
+  @keyframes pop { 50% { transform: scale(1.25) rotate(-8deg); } }
+  .step { font-size: 15px; color: var(--muted); margin: 0 0 8px; }
+  .progress { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
+  .progress span { width: 34px; height: 10px; border-radius: 99px; border: 2px solid var(--line); background: #fff; }
+  .progress span.done { background: var(--pink-dark); }
+  .question { font-size: 21px; font-weight: 500; margin: 0 0 16px; line-height: 1.35; }
+  .question small { display: block; font-size: 16px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+  .options { display: grid; gap: 10px; }
+  .option {
+    font: inherit; font-size: 18px; padding: 12px; min-height: 52px; text-align: left;
+    background: #fff; color: var(--text);
+    border: 3px solid var(--line); border-radius: 16px; cursor: pointer;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .option .num {
+    flex: none; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--blue); border: 2px solid var(--line);
+    display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px;
+  }
+  .option.correct { background: #DFF5D8; }
+  .option:disabled { cursor: default; }
+
+  /* ===== Foutscherm ===== */
+  .angry { font-size: 80px; margin: 6px 0; }
+  .shake { animation: shake .45s; }
+  @keyframes shake { 20%,60% { transform: translateX(-9px); } 40%,80% { transform: translateX(9px); } }
+
+  /* ===== Envelop ===== */
+  .envelope-btn { background: none; border: none; padding: 0; margin: 18px auto 6px; display: block; cursor: pointer; }
+  .envelope { position: relative; width: 250px; height: 165px; }
+  .env-body  { position: absolute; inset: 0; background: var(--pink); border: 4px solid var(--line); border-radius: 10px; }
+  .env-front { position: absolute; inset: 4px; z-index: 3; clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%); background: #F8BFCC; border-radius: 0 0 8px 8px; }
+  .env-flap  { position: absolute; inset: 4px; z-index: 4; clip-path: polygon(0 0, 100% 0, 50% 58%); background: #EE93AA; transform-origin: top; transition: transform .6s ease; }
+  .env-seal  { position: absolute; z-index: 5; left: 50%; top: 52%; transform: translate(-50%, -50%); font-size: 40px; transition: opacity .3s; }
+  .envelope.open .env-flap { transform: rotateX(180deg); z-index: 1; }
+  .envelope.open .env-seal { opacity: 0; }
+  .tap { font-family: 'Caveat', cursive; font-size: 24px; color: var(--muted); margin: 0; }
+
+  /* ===== Brief ===== */
+  .letter {
+    text-align: left; background: #fff;
+    border: 3px solid var(--line); border-radius: 18px;
+    padding: 20px 18px 22px;
+    font-family: 'Caveat', cursive; font-size: 23px; line-height: 1.35;
+    white-space: pre-line;
+  }
+  .signature { text-align: right; font-size: 28px; font-weight: 700; color: var(--pink-dark); margin-top: 10px; }
+
+  .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+  .gallery img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border: 3px solid var(--line); border-radius: 16px; cursor: pointer; background: #fff; }
+  .gallery img:nth-child(odd)  { transform: rotate(-2deg); }
+  .gallery img:nth-child(even) { transform: rotate(2deg); }
+
+  .lightbox { position: fixed; inset: 0; z-index: 10; background: rgba(78,52,35,.85); display: none; align-items: center; justify-content: center; padding: 20px; }
+  .lightbox.show { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 16px; border: 4px solid #fff; }
+
+  .music-btn {
+    position: fixed; top: 14px; right: 14px; z-index: 20;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--card); border: 3px solid var(--line); color: var(--line);
+    font-size: 20px; cursor: pointer; display: none;
+  }
+  .music-btn.show { display: block; }
+</style>
+</head>
+<body>
+
+<canvas id="fireworks" aria-hidden="true"></canvas>
+<div class="bg-float" id="bgFloat" aria-hidden="true"></div>
+<button class="music-btn" id="musicBtn" aria-label="Música encendida o apagada">♪</button>
+
+<main class="card" id="card">
+
+  <!-- Pagina 1: geboortedatum van la patata -->
+  <section class="screen active" id="screen-start">
+    <img class="hero-img" src="images/taart.png" alt="">
+    <h1>Holi Yasmin,</h1>
+    <p class="sub">soy la patata ♡</p>
+    <p>Para entrar, dime la fecha de nacimiento de la patata 🥔🎂</p>
+    <div class="date-row">
+      <label>Día<select id="selDag"></select></label>
+      <label>Mes<select id="selMaand"></select></label>
+      <label>Año<select id="selJaar"></select></label>
+    </div>
+    <p class="feedback" id="birthFeedback" role="status"></p>
+    <button class="btn" id="birthBtn">Entrar</button>
+  </section>
+
+  <!-- Pagina 2: intro van de test -->
+  <section class="screen" id="screen-intro">
+    <div class="mood">😾</div>
+    <h2>Quiero comprobar mejor que de verdad eres Yasmin…</h2>
+    <p>Piénsalo bien, ¡o me voy a enfadar! 😤<br>Son 5 preguntas. Un solo error y vuelves al principio.</p>
+    <button class="btn" id="introBtn">¡Estoy lista!</button>
+  </section>
+
+  <!-- Pagina 3: één vraag per keer -->
+  <section class="screen" id="screen-quiz">
+    <div class="progress" id="progress"></div>
+    <div class="mood" id="mood"></div>
+    <p class="step" id="step"></p>
+    <p class="question" id="questionText"></p>
+    <div class="options" id="options"></div>
+  </section>
+
+  <!-- Foutscherm -->
+  <section class="screen" id="screen-wrong">
+    <div class="angry">🙀</div>
+    <h1>¡Tú no eres Yasmin!</h1>
+    <p>La verdadera Yasmin sabría la respuesta… 😤<br>Vuelves al principio.</p>
+    <button class="btn" id="retryBtn">Volver a intentarlo</button>
+  </section>
+
+  <!-- Pagina 4: envelop + brief + foto's -->
+  <section class="screen" id="screen-letter">
+    <div class="mood">😻</div>
+    <h1>¡Feliz cumpleaños, Yasmin! ♡</h1>
+    <div id="envelopeArea">
+      <button class="envelope-btn" id="envelopeBtn" aria-label="Abrir la carta">
+        <div class="envelope" id="envelope">
+          <div class="env-body"></div>
+          <div class="env-flap"></div>
+          <div class="env-front"></div>
+          <div class="env-seal" aria-hidden="true">💌</div>
+        </div>
+      </button>
+      <p class="tap">toca el sobre para abrirlo</p>
+    </div>
+    <div id="letterArea" style="display:none">
+      <div class="letter"><span id="letterText"></span>
+        <div class="signature">— Abdel, tu marido ♡</div>
+      </div>
+      <div class="gallery" id="gallery"></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="lightbox" id="lightbox"><img id="lightboxImg" alt=""></div>
+
+<script>
+/* =====================================================================
+   1. CONFIGURATIE
+   ===================================================================== */
+const CONFIG = {
+  // geboortedatum van la patata: 18 november 2000
+  geboortedatum: "2000-11-18",
+
+  // Elke vraag: tekst, (optionele) kleine extra tekst, opties, en het NUMMER van het juiste antwoord (1, 2 of 3)
+  vragen: [
+    { vraag: "Which is our favorite word?",
+      opties: ["OMG", "ostras", "ostris"], juist: 3 },
+    { vraag: "Kifach kangolo salam?",
+      opties: ["Hello", "Holi", "Hola"], juist: 2 },
+    { vraag: "Chkon li kayt3seb bzaf?",
+      opties: ["la yasmin", "la patata"], juist: 2 },
+    { vraag: "Chkon li zwin mas?",
+      extra: "(ela drtini ana maghadich t9ray letter yessssss)",
+      opties: ["la guapa yasmin", "la patata"], juist: 1 },
+    { vraag: "Chkon li dar 18 3am o ghadi yb9a ysme3 lhdra maaaas?",
+      opties: ["la yasmiiin", "la patata"], juist: 1 }
+  ],
+
+  // Het gezicht wordt na elke juiste vraag gelukkiger (index = aantal juiste antwoorden)
+  gezichten: ["😾", "🐱", "😺", "😸", "😹", "😻"],
+
+  brief: `Holi yasmin ostris,
+
+safi dork 3reftek hadi nti o machi chi hed khor o dork n9der nkteb fkhatri no limits a777777 a yasmin a7777777 hhhhhh, mohim ahbiba dyali kankteb had msg o kanchof had lfounoun kaml na3s hdaya f video call yasalaaaam, btw ymken dork fhemti fach gotlk letter tsaftet walakin ana mazal maktebtha.
+
+dabzna lyoum 3la chi hwayj li kanchof ana 3ndi l7e9 fihom walakin fnefs lw9t kanchof ma3ndich l7e9 nt3aml m3ak bhal haka wla ngolk chi hdra khayba wla wakha man9sedch walakin ma3ndich l7e9 ngolha la79ach nti dyali o bse7 matstahlich nt3am m3ak bhal haka, walakin nchallah had l3am jdid dyalk (18 3am kberti eh ostris) ndkholha b lhwayj zinin kter mn hwayj khaybin o nwgfo m3a b3diyatna o nfekro o nkono m3a b3diyatna daymn. ana rani kanbghik bzaf a yasmin o kanchofk heta nti kifach katbghini o kol mra u fight bach matkhsrinich o i promise u ill never gonna use this love against u o kima nti katgolili themrili wjhi heta ana nhmerlek wjhek (b s9la tambien) b ndirlk lkhatr kter o ykon 3ndi sber kter m3ak la79ach heta ana kanchof rasi dyal bseh i cant live without u o nti li 3ndi.
+
+Happy birthday almra dyali, alfounoun dyaliii (tkfert dork fach katgolili goli mas cosas) o nchallah ydkhol 3lik had l3am b success f hyatk kamla li hiya hyatna bjouj o tnejhi f ay haja f 9raya dyalk f kolchi wakha i believe in u mn had nahiya u are very smart tbarklah o im very proud of u kifach kat9ray o katkhdmi and how u take care of ur family, khok karam (wakha kanghiiir bzaaaf) o kifach kathawli diri lkhater lkolchi wlh u are so special o heta ana nhar 3la nhar kant3lem mnk bzaf dyal lhwayj.
+
+bghit ngolk again kanbghik bzaf o had l3am ghadi tbdayh m3aya o ga3 l3wamat li jayin, i really hope dork tkoni frhana o nti kat9ray had letter o nchallah had nhar tfwtih mzyan bzaf o dw mandabzch m3ak nti hiya la jefa eh, saraha wlh makreht nkon m3ak fhad nhar nfreh b bnita dyali sghiwra walakin maktabch o nchallah ykon akhir birthday dyalk tfowtih bohdek bla biya, o matnsaych ghadi ndiro chi nhar had l3am ntjem3o fih and we celebrate our birthdays vale? i really hope a yasmin nkon ana kanzidk f hyatk chi haja and u feel happy with me o i believe bila lyamat jayin ghadi ykono hsen bzaf o ghadi ndiro bzaf dyal hwayj together o heta chi haja matji trwen had love li binatna.
+
+Happy birthday mi Pusheen, happy birthday mi todo.`,
+
+  fotos: ["images/kaart.png", "images/taart.png"],
+
+  muziekVolume: 0.05
+};
+
+/* =====================================================================
+   2. HULPFUNCTIES
+   ===================================================================== */
+function toonScherm(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+function schud() {
+  const card = document.getElementById("card");
+  card.classList.remove("shake");
+  void card.offsetWidth;
+  card.classList.add("shake");
+}
+
+/* =====================================================================
+   3. PAGINA 1 — geboortedatum
+   ===================================================================== */
+// Vult de drie keuzelijsten (dag, maand, jaar). Werkt op elke telefoon en browser,
+// in tegenstelling tot <input type="date"> dat overal anders werkt.
+const MAANDEN = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+function vulDatumLijsten() {
+  const leeg = '<option value="">—</option>';
+  let dag = leeg, maand = leeg, jaar = leeg;
+  for (let d = 1; d <= 31; d++) dag += `<option value="${String(d).padStart(2, "0")}">${d}</option>`;
+  MAANDEN.forEach((m, i) => maand += `<option value="${String(i + 1).padStart(2, "0")}">${m}</option>`);
+  for (let j = 2015; j >= 1985; j--) jaar += `<option value="${j}">${j}</option>`;
+  document.getElementById("selDag").innerHTML = dag;
+  document.getElementById("selMaand").innerHTML = maand;
+  document.getElementById("selJaar").innerHTML = jaar;
+}
+
+function controleerGeboortedatum() {
+  const d = document.getElementById("selDag").value;
+  const m = document.getElementById("selMaand").value;
+  const j = document.getElementById("selJaar").value;
+  const fb = document.getElementById("birthFeedback");
+  if (!d || !m || !j) { fb.textContent = "Elige día, mes y año 📅"; return; }
+  const waarde = `${j}-${m}-${d}`;                                  // "JJJJ-MM-DD"
+  if (waarde === CONFIG.geboortedatum) {
+    fb.textContent = "";
+    toonScherm("screen-intro");
+  } else {
+    schud();
+    fb.textContent = "¡Esa no es! ¿No sabes cuándo nació la patata? 😾";
+  }
+}
+
+/* =====================================================================
+   4. DE TEST — één vraag per pagina
+   ===================================================================== */
+let huidigeVraag = 0;
+
+function startTest() {
+  huidigeVraag = 0;
+  toonScherm("screen-quiz");
+  toonVraag();
+}
+
+function toonVraag() {
+  const v = CONFIG.vragen[huidigeVraag];
+
+  // voortgangsbalkjes
+  document.getElementById("progress").innerHTML = CONFIG.vragen
+    .map((_, i) => `<span class="${i < huidigeVraag ? "done" : ""}"></span>`).join("");
+
+  // gezicht dat steeds gelukkiger wordt
+  const mood = document.getElementById("mood");
+  mood.textContent = CONFIG.gezichten[huidigeVraag];
+  mood.classList.remove("pop"); void mood.offsetWidth; mood.classList.add("pop");
+
+  document.getElementById("step").textContent = `Pregunta ${huidigeVraag + 1} de ${CONFIG.vragen.length}`;
+
+  const q = document.getElementById("questionText");
+  q.textContent = v.vraag;
+  if (v.extra) {
+    const small = document.createElement("small");
+    small.textContent = v.extra;
+    q.appendChild(small);
+  }
+
+  const box = document.getElementById("options");
+  box.innerHTML = "";
+  v.opties.forEach((optie, i) => {
+    const knop = document.createElement("button");
+    knop.className = "option";
+    knop.innerHTML = `<span class="num">${i + 1}</span><span></span>`;
+    knop.lastChild.textContent = optie;          // textContent = veilig, geen HTML-injectie
+    knop.addEventListener("click", () => kies(i + 1, knop));
+    box.appendChild(knop);
+  });
+}
+
+function kies(nummer, knop) {
+  const v = CONFIG.vragen[huidigeVraag];
+  document.querySelectorAll(".option").forEach(k => k.disabled = true);   // geen dubbelklik
+
+  if (nummer === v.juist) {
+    knop.classList.add("correct");
+    huidigeVraag++;
+    const mood = document.getElementById("mood");
+    mood.textContent = CONFIG.gezichten[huidigeVraag];
+    mood.classList.remove("pop"); void mood.offsetWidth; mood.classList.add("pop");
+
+    setTimeout(() => {
+      if (huidigeVraag < CONFIG.vragen.length) toonVraag();
+      else toonScherm("screen-letter");
+    }, 800);
+  } else {
+    // fout -> "tú no eres Yasmin" en terug naar het begin
+    setTimeout(() => {
+      toonScherm("screen-wrong");
+      schud();
+    }, 250);
+  }
+}
+
+function terugNaarBegin() {
+  huidigeVraag = 0;
+  vulDatumLijsten();                 // datum leegmaken
+  document.getElementById("birthFeedback").textContent = "";
+  toonScherm("screen-start");
+}
+
+/* =====================================================================
+   5. EINDE — envelop, brief, foto's, muziek en vuurwerk
+   ===================================================================== */
+function openEnvelop() {
+  startMuziek();
+  startVuurwerk();
+  document.getElementById("envelope").classList.add("open");
+  setTimeout(() => {
+    document.getElementById("envelopeArea").style.display = "none";
+    document.getElementById("letterText").textContent = CONFIG.brief;
+    toonFotos();
+    document.getElementById("letterArea").style.display = "block";
+  }, 800);
+}
+
+function toonFotos() {
+  const galerij = document.getElementById("gallery");
+  galerij.innerHTML = "";
+  CONFIG.fotos.forEach(pad => {
+    const img = document.createElement("img");
+    img.src = pad; img.alt = "Foto"; img.loading = "lazy";
+    img.addEventListener("click", () => {
+      document.getElementById("lightboxImg").src = pad;
+      document.getElementById("lightbox").classList.add("show");
+    });
+    galerij.appendChild(img);
+  });
+}
+document.getElementById("lightbox").addEventListener("click", e => e.currentTarget.classList.remove("show"));
+
+/* ---------- Muziek: "Cumpleaños feliz" gespeeld met de Web Audio API ----------
+   Geen mp3 nodig: de browser maakt zelf de tonen.
+   Elke noot = [frequentie in Hz, duur in tellen]. 0 = rust. */
+const N = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G4: 392.0, A4: 440.0, B4: 493.88, G5: 783.99 };
+const MELODIE = [
+  [N.G4,.75],[N.G4,.25],[N.A4,1],[N.G4,1],[N.C5,1],[N.B4,2],
+  [N.G4,.75],[N.G4,.25],[N.A4,1],[N.G4,1],[N.D5,1],[N.C5,2],
+  [N.G4,.75],[N.G4,.25],[N.G5,1],[N.E5,1],[N.C5,1],[N.B4,1],[N.A4,2],
+  [N.F5,.75],[N.F5,.25],[N.E5,1],[N.C5,1],[N.D5,1],[N.C5,3],
+  [0,2]
+];
+const TEL = 0.42;          // seconden per tel (tempo)
+let audioCtx = null, hoofdVolume = null, muziekAan = false, lusTimer = null;
+
+function speelMelodie() {
+  let t = audioCtx.currentTime + 0.1;
+  MELODIE.forEach(([freq, tellen]) => {
+    const duur = tellen * TEL;
+    if (freq > 0) {
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+      osc.type = "triangle";                       // zachte, speeldoos-achtige klank
+      osc.frequency.value = freq;
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(1, t + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.001, t + duur * 0.95);
+      osc.connect(env).connect(hoofdVolume);
+      osc.start(t);
+      osc.stop(t + duur);
+    }
+    t += duur;
+  });
+  const totaal = MELODIE.reduce((som, [, tellen]) => som + tellen, 0) * TEL;
+  lusTimer = setTimeout(() => { if (muziekAan) speelMelodie(); }, totaal * 1000);  // herhalen
+}
+
+function startMuziek() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    hoofdVolume = audioCtx.createGain();
+    hoofdVolume.gain.value = CONFIG.muziekVolume;
+    hoofdVolume.connect(audioCtx.destination);
+  }
+  muziekAan = true;
+  audioCtx.resume();
+  speelMelodie();
+  const knop = document.getElementById("musicBtn");
+  knop.classList.add("show");
+  knop.textContent = "♪";
+}
+
+function wisselMuziek() {
+  const knop = document.getElementById("musicBtn");
+  if (muziekAan) {
+    muziekAan = false;
+    clearTimeout(lusTimer);
+    audioCtx.suspend();
+    knop.textContent = "✕";
+  } else {
+    startMuziek();
+  }
+}
+
+/* ---------- Vuurwerk op een <canvas> ----------
+   Elke vuurpijl stijgt op en ontploft in deeltjes die met zwaartekracht vallen en vervagen. */
+const canvas = document.getElementById("fireworks");
+const ctx = canvas.getContext("2d");
+let pijlen = [], deeltjes = [], vuurwerkAan = false, laatsteLancering = 0;
+const KLEUREN = ["#F4A7B9", "#C2185B", "#AEE0F5", "#FBD89C", "#FFFFFF", "#B3A698"];
+
+function maatCanvas() {
+  canvas.width = window.innerWidth * devicePixelRatio;
+  canvas.height = window.innerHeight * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+window.addEventListener("resize", maatCanvas);
+
+function lanceer() {
+  pijlen.push({
+    x: Math.random() * window.innerWidth,
+    y: window.innerHeight,
+    vy: -(7 + Math.random() * 3),
+    doel: window.innerHeight * (0.15 + Math.random() * 0.35),
+    kleur: KLEUREN[Math.floor(Math.random() * KLEUREN.length)]
+  });
+}
+
+function ontplof(p) {
+  const aantal = 45;
+  for (let i = 0; i < aantal; i++) {
+    const hoek = (Math.PI * 2 * i) / aantal;
+    const snelheid = 1.5 + Math.random() * 2.5;
+    deeltjes.push({ x: p.x, y: p.y, vx: Math.cos(hoek) * snelheid, vy: Math.sin(hoek) * snelheid,
+                    leven: 1, kleur: p.kleur });
+  }
+}
+
+function tekenVuurwerk(tijd) {
+  if (!vuurwerkAan) return;
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+  if (tijd - laatsteLancering > 700) { lanceer(); laatsteLancering = tijd; }
+
+  pijlen = pijlen.filter(p => {
+    p.y += p.vy;
+    ctx.fillStyle = p.kleur;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    if (p.y <= p.doel) { ontplof(p); return false; }
+    return true;
+  });
+
+  deeltjes = deeltjes.filter(d => {
+    d.x += d.vx; d.y += d.vy;
+    d.vy += 0.04;            // zwaartekracht
+    d.vx *= 0.985; d.vy *= 0.985;
+    d.leven -= 0.012;
+    ctx.globalAlpha = Math.max(d.leven, 0);
+    ctx.fillStyle = d.kleur;
+    ctx.beginPath(); ctx.arc(d.x, d.y, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    return d.leven > 0;
+  });
+
+  requestAnimationFrame(tekenVuurwerk);
+}
+
+function startVuurwerk() {
+  if (vuurwerkAan) return;
+  vuurwerkAan = true;
+  maatCanvas();
+  requestAnimationFrame(tekenVuurwerk);
+}
+
+/* =====================================================================
+   6. DECORATIE — zwevende pootjes, kattensnoetjes en hartjes
+   ===================================================================== */
+const ZWEVERS = ["🐾", "🐱", "💗", "🐾", "😺", "🎀"];
+function maakZwever(container) {
+  const s = document.createElement("span");
+  s.textContent = ZWEVERS[Math.floor(Math.random() * ZWEVERS.length)];
+  s.style.left = Math.random() * 100 + "vw";
+  s.style.fontSize = 16 + Math.random() * 20 + "px";
+  s.style.animationDuration = 9 + Math.random() * 8 + "s";
+  s.style.animationDelay = -Math.random() * 14 + "s";
+  container.appendChild(s);
+}
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+vulDatumLijsten();
+document.getElementById("birthBtn").addEventListener("click", controleerGeboortedatum);
+document.getElementById("introBtn").addEventListener("click", startTest);
+document.getElementById("retryBtn").addEventListener("click", terugNaarBegin);
+document.getElementById("envelopeBtn").addEventListener("click", openEnvelop);
+document.getElementById("musicBtn").addEventListener("click", wisselMuziek);
+const bgFloat = document.getElementById("bgFloat");
+for (let i = 0; i < 16; i++) maakZwever(bgFloat);
+</script>
+</body>
+</html>
